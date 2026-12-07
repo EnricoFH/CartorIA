@@ -1,0 +1,29 @@
+services:
+  banco:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: cartoria
+      POSTGRES_USER: cartoria
+      POSTGRES_PASSWORD: ${CARTORIA_DB_PASSWORD:?defina CARTORIA_DB_PASSWORD}
+    volumes:
+      - cartoria_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cartoria -d cartoria"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  api:
+    build: .
+    environment:
+      PGHOST: banco
+      PGDATABASE: cartoria
+      PGUSER: cartoria
+      PGPASSWORD: ${CARTORIA_DB_PASSWORD:?defina CARTORIA_DB_PASSWORD}
+      CARTORIA_ADMIN_TOKEN: ${CARTORIA_ADMIN_TOKEN:?defina CARTORIA_ADMIN_TOKEN}
+    depends_on:
+      banco:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+volumes:
+  cartoria_pg:
